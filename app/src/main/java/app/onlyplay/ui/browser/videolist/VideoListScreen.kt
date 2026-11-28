@@ -192,6 +192,7 @@ data class VideoListScreen(
     val isRefreshing = remember { mutableStateOf(false) }
     val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val infoVideo = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.onlyplay.domain.media.model.Video?>(null) }
     val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
     val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
 
@@ -361,13 +362,7 @@ data class VideoListScreen(
           onInfoClick = {
             if (selectionManager.isSingleSelection) {
               val video = selectionManager.getSelectedItems().firstOrNull()
-              if (video != null) {
-                val intent = Intent(context, app.onlyplay.ui.mediainfo.MediaInfoActivity::class.java)
-                intent.action = Intent.ACTION_VIEW
-                intent.data = video.uri
-                context.startActivity(intent)
-                selectionManager.clear()
-              }
+              if (video != null) infoVideo.value = video
             }
           },
           onShareClick = { selectionManager.shareSelected() },
@@ -513,6 +508,8 @@ data class VideoListScreen(
         onSortOrderChange = { browserPreferences.videoSortOrder.set(it) },
         onRefresh = { viewModel.refresh() },
       )
+
+      infoVideo.value?.let { app.onlyplay.ui.browser.dialogs.VideoInfoDialog(it) { infoVideo.value = null } }
 
       // Delete Dialog
       DeleteConfirmationDialog(

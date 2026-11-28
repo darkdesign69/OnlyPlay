@@ -4,6 +4,7 @@ import app.onlyplay.ui.theme.popupContainerColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.Search
@@ -312,58 +314,13 @@ private fun SelectionTopBar(
       },
     ),
     title = {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clickable { showDropdown = true },
-      ) {
-        Text(
-          stringResource(R.string.selected_items, selectedCount, totalCount),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Icon(
-          Icons.Filled.ArrowDropDown,
-          contentDescription = stringResource(R.string.selection_options),
-          modifier = Modifier.size(24.dp),
-          tint = MaterialTheme.colorScheme.primary,
-        )
-
-        DropdownMenu(
-          expanded = showDropdown,
-          onDismissRequest = { showDropdown = false },
-          containerColor = popupContainerColor(),
-        ) {
-          if (onSelectAll != null) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.select_all)) },
-              onClick = {
-                onSelectAll()
-                showDropdown = false
-              },
-            )
-          }
-          if (onInvertSelection != null) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.invert_selection)) },
-              onClick = {
-                onInvertSelection()
-                showDropdown = false
-              },
-            )
-          }
-          if (onDeselectAll != null) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.deselect_all)) },
-              onClick = {
-                onDeselectAll()
-                showDropdown = false
-              },
-            )
-          }
-        }
-      }
+      Text(
+        stringResource(R.string.selected_items, selectedCount, totalCount),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
     },
     navigationIcon = {
       IconButton(
@@ -374,7 +331,7 @@ private fun SelectionTopBar(
           Icons.Filled.Close,
           contentDescription = stringResource(R.string.generic_cancel),
           modifier = Modifier.size(28.dp),
-          tint = MaterialTheme.colorScheme.secondary,
+          tint = MaterialTheme.colorScheme.onSurface,
         )
       }
     },
@@ -389,7 +346,7 @@ private fun SelectionTopBar(
             Icons.Filled.PlayArrow,
             contentDescription = "Play",
             modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurface,
           )
         }
       }
@@ -404,7 +361,7 @@ private fun SelectionTopBar(
             Icons.AutoMirrored.Filled.PlaylistAdd,
             contentDescription = "Add to Playlist",
             modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = MaterialTheme.colorScheme.onSurface,
           )
         }
       }
@@ -422,7 +379,7 @@ private fun SelectionTopBar(
             modifier = Modifier.size(24.dp),
             tint =
               if (isSingleSelection) {
-                MaterialTheme.colorScheme.secondary
+                MaterialTheme.colorScheme.onSurface
               } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
               },
@@ -443,7 +400,7 @@ private fun SelectionTopBar(
             modifier = Modifier.size(24.dp),
             tint =
               if (isSingleSelection) {
-                MaterialTheme.colorScheme.secondary
+                MaterialTheme.colorScheme.onSurface
               } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
               },
@@ -451,33 +408,29 @@ private fun SelectionTopBar(
         }
       }
 
-      // Share icon
-      if (onShare != null) {
-        IconButton(
-          onClick = onShare,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.Share,
-            contentDescription = stringResource(R.string.generic_share),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
-          )
-        }
-      }
-
-      // Blacklist icon
-      if (onBlacklist != null) {
-        IconButton(
-          onClick = onBlacklist,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.Block,
-            contentDescription = stringResource(R.string.pref_folders_blacklist),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
-          )
+      // Overflow menu (MX style): selection options, share, blacklist
+      if (onSelectAll != null || onInvertSelection != null || onDeselectAll != null || onShare != null || onBlacklist != null) {
+        Box {
+          IconButton(onClick = { showDropdown = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = MaterialTheme.colorScheme.onSurface)
+          }
+          DropdownMenu(
+            expanded = showDropdown,
+            onDismissRequest = { showDropdown = false },
+            containerColor = popupContainerColor(),
+          ) {
+            @Composable
+            fun item(label: String, action: (() -> Unit)?) {
+              if (action != null) {
+                DropdownMenuItem(text = { Text(label) }, onClick = { showDropdown = false; action() })
+              }
+            }
+            item(stringResource(R.string.select_all), onSelectAll)
+            item(stringResource(R.string.invert_selection), onInvertSelection)
+            item(stringResource(R.string.deselect_all), onDeselectAll)
+            item(stringResource(R.string.generic_share), onShare)
+            item(stringResource(R.string.pref_folders_blacklist), onBlacklist)
+          }
         }
       }
 
@@ -491,11 +444,11 @@ private fun SelectionTopBar(
             imageVector = if (useRemoveIcon) Icons.Filled.RemoveCircle else Icons.Filled.Delete,
             contentDescription = stringResource(R.string.delete),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.error,
+            tint = MaterialTheme.colorScheme.onSurface,
           )
         }
       }
     },
-    modifier = modifier.clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)),
+    modifier = modifier,
   )
 }

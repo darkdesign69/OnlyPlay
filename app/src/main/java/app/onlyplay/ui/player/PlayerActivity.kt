@@ -601,6 +601,7 @@ class PlayerActivity :
   @RequiresApi(Build.VERSION_CODES.P)
   override fun onDestroy() {
     Log.d(TAG, "PlayerActivity onDestroy")
+    MediaPlaybackService.skipHandler = null
 
     runCatching {
       // OPTIMIZATION: Prevent any further UI updates or callbacks
@@ -2808,6 +2809,15 @@ class PlayerActivity :
         val binder = service as? MediaPlaybackService.MediaPlaybackBinder ?: return
         mediaPlaybackService = binder.getService()
         serviceBound = true
+        // Notification / lock-screen / headset next & previous switch videos (they used to only seek)
+        MediaPlaybackService.skipHandler = { next ->
+          if (playlist.isEmpty()) {
+            false
+          } else {
+            runOnUiThread { if (next) playNext() else playPrevious() }
+            true
+          }
+        }
         Log.d(TAG, "Service connected")
       }
 
@@ -2815,6 +2825,7 @@ class PlayerActivity :
         Log.d(TAG, "Service disconnected")
         mediaPlaybackService = null
         serviceBound = false
+        MediaPlaybackService.skipHandler = null
       }
     }
 

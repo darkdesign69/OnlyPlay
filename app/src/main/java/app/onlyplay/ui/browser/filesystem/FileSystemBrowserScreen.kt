@@ -191,6 +191,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
   val showLinkDialog = remember { mutableStateOf(false) }
   val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
   val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+  val infoVideo = remember { mutableStateOf<app.onlyplay.domain.media.model.Video?>(null) }
   val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
   val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
 
@@ -527,13 +528,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
             onInfoClick = if (videoSelectionManager.isInSelectionMode && !folderSelectionManager.isInSelectionMode) {
               {
                 val video = videoSelectionManager.getSelectedItems().firstOrNull()
-                if (video != null) {
-                  val intent = Intent(context, app.onlyplay.ui.mediainfo.MediaInfoActivity::class.java)
-                  intent.action = Intent.ACTION_VIEW
-                  intent.data = video.uri
-                  context.startActivity(intent)
-                  videoSelectionManager.clear()
-                }
+                if (video != null) infoVideo.value = video
               }
             } else {
               null
@@ -881,6 +876,8 @@ fun FileSystemBrowserScreen(path: String? = null) {
       onDismiss = { sortDialogOpen.value = false },
       isAtRoot = isAtRoot,
     )
+
+    infoVideo.value?.let { app.onlyplay.ui.browser.dialogs.VideoInfoDialog(it) { infoVideo.value = null } }
 
     DeleteConfirmationDialog(
       isOpen = deleteDialogOpen.value,

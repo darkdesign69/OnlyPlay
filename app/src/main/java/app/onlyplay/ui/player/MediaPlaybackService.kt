@@ -46,6 +46,10 @@ class MediaPlaybackService :
     @Volatile
     private var isServiceRunning = false
 
+    /** Set by PlayerActivity: switches to the next/previous playlist video. Returns false when there is no playlist. */
+    @Volatile
+    internal var skipHandler: ((next: Boolean) -> Boolean)? = null
+
     fun createNotificationChannel(context: Context) {
       val channel =
         NotificationChannel(
@@ -202,6 +206,7 @@ class MediaPlaybackService :
 
             override fun onSkipToNext() {
               Log.d(TAG, "onSkipToNext called")
+              if (skipHandler?.invoke(true) == true) return
               // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
               val duration = MPVLib.getPropertyInt("duration") ?: 0
               val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || duration < 120
@@ -211,6 +216,7 @@ class MediaPlaybackService :
 
             override fun onSkipToPrevious() {
               Log.d(TAG, "onSkipToPrevious called")
+              if (skipHandler?.invoke(false) == true) return
               // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
               val duration = MPVLib.getPropertyInt("duration") ?: 0
               val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || duration < 120

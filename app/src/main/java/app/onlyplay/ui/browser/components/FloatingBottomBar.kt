@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
@@ -19,7 +22,6 @@ import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -54,26 +56,24 @@ fun BrowserBottomBar(
     exit = fadeOut(),
   ) {
     Surface(
-      modifier = Modifier
-        .windowInsetsPadding(WindowInsets.systemBars)
-        .padding(horizontal = 16.dp, vertical = 12.dp),
-      shape = MaterialTheme.shapes.extraLarge,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      modifier = Modifier.fillMaxWidth(),
+      shape = RectangleShape,
+      color = MaterialTheme.colorScheme.surfaceContainer,
       tonalElevation = 0.dp,
-      shadowElevation = 2.dp,
     ) {
       Row(
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         if (onHideClick != null) {
           BarButton(Icons.Filled.VisibilityOff, "Hide in Privacy", true, onHideClick)
         }
-        BarButton(Icons.Filled.ContentCopy, "Copy", showCopy, onCopyClick)
         BarButton(Icons.AutoMirrored.Filled.DriveFileMove, "Move", showMove, onMoveClick)
-        BarButton(Icons.Filled.DriveFileRenameOutline, "Rename", showRename, onRenameClick)
+        BarButton(Icons.Filled.ContentCopy, "Copy", showCopy, onCopyClick)
         BarButton(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to Playlist", showAddToPlaylist, onAddToPlaylistClick)
-        BarButton(Icons.Filled.Delete, "Delete", showDelete, onDeleteClick, danger = true)
+        BarButton(Icons.Filled.DriveFileRenameOutline, "Rename", showRename, onRenameClick)
+        BarButton(Icons.Filled.Delete, "Delete", showDelete, onDeleteClick)
       }
     }
   }
@@ -85,18 +85,11 @@ private fun BarButton(
   description: String,
   enabled: Boolean,
   onClick: () -> Unit,
-  danger: Boolean = false,
 ) {
   IconButton(
     onClick = onClick,
     enabled = enabled,
     modifier = Modifier.size(48.dp),
-    colors =
-      if (danger) {
-        IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)
-      } else {
-        IconButtonDefaults.iconButtonColors()
-      },
   ) {
     Icon(
       imageVector = icon,

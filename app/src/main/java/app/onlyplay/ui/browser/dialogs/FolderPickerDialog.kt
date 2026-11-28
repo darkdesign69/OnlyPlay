@@ -287,8 +287,8 @@ fun FolderPickerDialog(
         Text("Cancel", fontWeight = FontWeight.Medium)
       }
     },
-    containerColor = MaterialTheme.colorScheme.surface,
-    tonalElevation = 6.dp,
+    containerColor = app.onlyplay.ui.theme.popupContainerColor(),
+    tonalElevation = 0.dp,
     shape = MaterialTheme.shapes.extraLarge,
     modifier = modifier,
   )
@@ -471,8 +471,8 @@ private fun CreateFolderDialog(
         Text("Cancel", fontWeight = FontWeight.Medium)
       }
     },
-    containerColor = MaterialTheme.colorScheme.surface,
-    tonalElevation = 6.dp,
+    containerColor = app.onlyplay.ui.theme.popupContainerColor(),
+    tonalElevation = 0.dp,
     shape = MaterialTheme.shapes.extraLarge,
   )
 }

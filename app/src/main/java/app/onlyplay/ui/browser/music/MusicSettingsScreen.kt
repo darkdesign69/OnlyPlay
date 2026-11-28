@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
+import app.onlyplay.ui.theme.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -205,12 +206,7 @@ internal fun SolidThemed(content: @Composable () -> Unit) {
 
 /** Background for menus, dialogs and sheets: always solid so the text stays readable. */
 @Composable
-internal fun popupColor(): Color {
-  val cs = MaterialTheme.colorScheme
-  val c = cs.surfaceContainerHigh
-  if (c.alpha >= 0.99f) return c
-  return lerp(solidSurface(), cs.primary, 0.10f)
-}
+internal fun popupColor(): Color = app.onlyplay.ui.theme.popupContainerColor()
 
 // ---------------------------------------------------------------------------------------------
 // Hub + host

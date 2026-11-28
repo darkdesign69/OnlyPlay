@@ -202,8 +202,8 @@ fun AddToPlaylistDialog(
         Text("Cancel", fontWeight = FontWeight.Medium)
       }
     },
-    containerColor = MaterialTheme.colorScheme.surface,
-    tonalElevation = 6.dp,
+    containerColor = app.onlyplay.ui.theme.popupContainerColor(),
+    tonalElevation = 0.dp,
     shape = MaterialTheme.shapes.extraLarge,
     modifier = modifier,
   )
@@ -344,8 +344,8 @@ private fun CreatePlaylistDialog(
         Text("Cancel", fontWeight = FontWeight.Medium)
       }
     },
-    containerColor = MaterialTheme.colorScheme.surface,
-    tonalElevation = 6.dp,
+    containerColor = app.onlyplay.ui.theme.popupContainerColor(),
+    tonalElevation = 0.dp,
     shape = MaterialTheme.shapes.extraLarge,
   )
 }

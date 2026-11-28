@@ -163,6 +163,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     // UI State
     val listState = rememberLazyListState()
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val infoVideo = remember { mutableStateOf<app.onlyplay.domain.media.model.Video?>(null) }
     val mediaInfoDialogOpen = rememberSaveable { mutableStateOf(false) }
     val selectedVideo = remember { mutableStateOf<Video?>(null) }
     val mediaInfoData = remember { mutableStateOf<MediaInfoOps.MediaInfoData?>(null) }
@@ -227,7 +228,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
               .fillMaxWidth()
               .padding(horizontal = 16.dp, vertical = 8.dp),
             shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
+            tonalElevation = 0.dp,
           ) {
             // Empty content for SearchBar
           }
@@ -258,12 +259,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
                       showUrlDialog = true
                       selectionManager.clear()
                     } else {
-                      // For regular playlists, show MediaInfo activity
-                      val intent = Intent(context, app.onlyplay.ui.mediainfo.MediaInfoActivity::class.java)
-                      intent.action = Intent.ACTION_VIEW
-                      intent.data = item.video.uri
-                      context.startActivity(intent)
-                      selectionManager.clear()
+                      infoVideo.value = item.video
                     }
                   }
                 }
@@ -515,6 +511,8 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
       }
 
       // Dialogs
+      infoVideo.value?.let { app.onlyplay.ui.browser.dialogs.VideoInfoDialog(it) { infoVideo.value = null } }
+
       RemoveFromPlaylistDialog(
         isOpen = deleteDialogOpen.value,
         onDismiss = { deleteDialogOpen.value = false },
@@ -811,8 +809,8 @@ private fun RemoveFromPlaylistDialog(
         Text("Cancel", fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
       }
     },
-    containerColor = MaterialTheme.colorScheme.surface,
-    tonalElevation = 6.dp,
+    containerColor = app.onlyplay.ui.theme.popupContainerColor(),
+    tonalElevation = 0.dp,
     shape = MaterialTheme.shapes.extraLarge,
   )
 }

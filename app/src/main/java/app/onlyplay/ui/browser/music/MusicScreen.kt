@@ -834,20 +834,12 @@ object MusicScreen : Screen {
       )
     }
     infoTarget?.let { t ->
-      AlertDialog(
-      containerColor = popupColor(),
-        onDismissRequest = { infoTarget = null },
-        title = { Text("Details") },
-        text = {
-          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Title: ${t.title}")
-            Text("Artist: ${t.artist}")
-            Text("Album: ${t.album}")
-            Text("Duration: ${formatTrackTime(t.durationMs)}")
-            Text("Path: ${t.path}")
-          }
-        },
-        confirmButton = { TextButton(onClick = { infoTarget = null }) { Text("OK") } },
+      app.onlyplay.ui.browser.dialogs.FileInfoDialog(
+        name = t.path.substringAfterLast('/').ifEmpty { t.title },
+        path = t.path,
+        sizeBytes = runCatching { java.io.File(t.path).length() }.getOrDefault(0L),
+        dateMillis = if (t.dateModified > 0) t.dateModified * 1000 else t.dateAdded * 1000,
+        onDismiss = { infoTarget = null },
       )
     }
   }
