@@ -106,7 +106,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Favorite
@@ -463,8 +467,9 @@ object MusicScreen : Screen {
         if (res.resultCode == Activity.RESULT_OK && t != null) finishDelete(t)
       }
 
-    BackHandler(enabled = showNow || detail != null || searching || showSettings) {
+    BackHandler(enabled = showNow || detail != null || searching || showSettings || MusicSelection.active) {
       when {
+        MusicSelection.active && !showNow -> MusicSelection.clear()
         showNow -> showNow = false
         showSettings -> {
           if (settingsPage >= 0) settingsPage = -1 else showSettings = false
@@ -497,6 +502,7 @@ object MusicScreen : Screen {
               onSearch = { searching = true },
               onAdd = { addFilesLauncher.launch(arrayOf("audio/*")) },
               onSettings = { settingsPage = -1; showSettings = true },
+              selectable = if (tab == 1) sortedSongs else tracks,
             )
           } else
           TopAppBar(
@@ -538,7 +544,14 @@ object MusicScreen : Screen {
               ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
             },
             actions = {
-              if (!searching && detail == null && !showSettings) {
+              if (MusicSelection.active && !showSettings) {
+                val d0 = detail
+                val q0 = query.trim()
+                SelectionIcons(
+                  if (d0 != null) detailTracks(d0)
+                  else tracks.filter { q0.isEmpty() || it.title.contains(q0, true) || it.artist.contains(q0, true) || it.album.contains(q0, true) },
+                )
+              } else if (!searching && detail == null && !showSettings) {
                 IconButton(onClick = { searching = true }) { Icon(Icons.Filled.Search, "Search") }
                 IconButton(enabled = granted && tracks.isNotEmpty(), onClick = { startPlay(tracks, 0, true); openNow() }) {
                   Icon(Icons.Filled.Shuffle, "Shuffle all")
@@ -1085,6 +1098,7 @@ private fun SongList(
   }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SongRow(
   track: MusicTrack,
@@ -1115,8 +1129,11 @@ private fun SongRow(
           } else {
             Modifier
           },
-        ).clickable(onClick = onClick)
-        .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+        ).then(if (MusicSelection.has(track)) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)) else Modifier)
+        .combinedClickable(
+          onClick = { if (MusicSelection.active) MusicSelection.toggle(track) else onClick() },
+          onLongClick = { MusicSelection.toggle(track) },
+        ).padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(14.dp),
   ) {
@@ -1131,7 +1148,17 @@ private fun SongRow(
         overflow = TextOverflow.Ellipsis,
       )
     }
-    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+    if (MusicSelection.active) {
+      val on = MusicSelection.has(track)
+      Icon(
+        if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+        contentDescription = null,
+        tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        modifier = Modifier.padding(end = 16.dp),
+      )
+    } else {
+      IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+    }
   }
   if (menu) {
     val fav = track.id in MusicController.favorites
@@ -2054,6 +2081,61 @@ private fun formatTrackTime(durationMs: Long): String {
   return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
 }
 
+/** Multi-select state shared by every song row (long-press a song to start). */
+internal object MusicSelection {
+  var tracks by mutableStateOf(listOf<MusicTrack>())
+  val active get() = tracks.isNotEmpty()
+
+  fun has(t: MusicTrack) = tracks.any { it.id == t.id }
+
+  fun toggle(t: MusicTrack) {
+    tracks = if (has(t)) tracks.filterNot { it.id == t.id } else tracks + t
+  }
+
+  fun clear() {
+    tracks = emptyList()
+  }
+}
+
+/** Select all + info icons shown beside the search bar while songs are selected. */
+@Composable
+private fun SelectionIcons(all: List<MusicTrack>) {
+  var showInfo by remember { mutableStateOf(false) }
+  IconButton(onClick = { MusicSelection.tracks = all }) { Icon(Icons.Filled.SelectAll, "Select all") }
+  IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, "Selected songs") }
+  if (showInfo) SelectedSongsDialog { showInfo = false }
+}
+
+/** Lists the names of the selected songs, with a button that copies them all. */
+@Composable
+private fun SelectedSongsDialog(onDismiss: () -> Unit) {
+  val ctx = LocalContext.current
+  val names = MusicSelection.tracks.map { it.title }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("${names.size} selected") },
+    text = {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        names.forEachIndexed { i, n -> Text("${i + 1}. $n", modifier = Modifier.padding(vertical = 4.dp)) }
+      }
+    },
+    confirmButton = {
+      TextButton(
+        onClick = {
+          val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+          cm.setPrimaryClip(ClipData.newPlainText("songs", names.joinToString("\n")))
+          Toast.makeText(ctx, "Copied ${names.size} names", Toast.LENGTH_SHORT).show()
+        },
+      ) {
+        Icon(Icons.Filled.ContentCopy, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Copy")
+      }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+  )
+}
+
 // ---------------------------------------------------------------------------------------------
 // Oto-style search bar, songs header and sort sheet
 // ---------------------------------------------------------------------------------------------
@@ -2064,6 +2146,7 @@ private fun OtoSearchBar(
   onSearch: () -> Unit,
   onAdd: () -> Unit,
   onSettings: () -> Unit,
+  selectable: List<MusicTrack> = emptyList(),
 ) {
   Surface(
     modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -2074,13 +2157,16 @@ private fun OtoSearchBar(
       modifier = Modifier.fillMaxWidth().height(56.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+      IconButton(onClick = { if (MusicSelection.active) MusicSelection.clear() else onBack() }) {
+        Icon(if (MusicSelection.active) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+      }
       Text(
-        text = "Search your music",
+        text = if (MusicSelection.active) "${MusicSelection.tracks.size} selected" else "Search your music",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.weight(1f).clickable(onClick = onSearch).padding(vertical = 16.dp),
       )
+      if (MusicSelection.active) SelectionIcons(selectable)
       IconButton(onClick = onAdd) { Icon(Icons.Filled.Add, contentDescription = "Add files") }
       IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Music settings") }
     }
